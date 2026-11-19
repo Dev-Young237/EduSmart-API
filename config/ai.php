@@ -1,0 +1,45 @@
+<?php
+
+return [
+    /*
+    |--------------------------------------------------------------------------
+    | AI Provider Configuration
+    |--------------------------------------------------------------------------
+    | AI_PROVIDER env key selects the active provider.
+    | To switch: change AI_PROVIDER in .env + bind new implementation in
+    | App\Providers\AppServiceProvider. No other code changes required.
+    */
+
+    'provider' => env('AI_PROVIDER', 'gemini'),
+
+    // ── Google Gemini ─────────────────────────────────────────────────────────
+    'gemini_api_key'    => env('GEMINI_API_KEY'),
+
+    // Model ID — change this env variable to upgrade or switch models.
+    // Current active models (Nov 2026):
+    //   gemini-2.5-flash       — fast, multilingual, recommended
+    //   gemini-2.5-pro         — most capable, higher cost
+    //   gemini-3.5-flash       — newer generation
+    //   gemini-3.8-flash       — latest available Flash model
+    // Deprecated (do not use): gemini-1.5-flash, gemini-2.0-flash
+    'gemini_model'      => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+    'gemini_base_url'   => env('GEMINI_API_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+
+    // ── Generation parameters ─────────────────────────────────────────────────
+    'max_tokens'    => (int) env('AI_MAX_TOKENS', 2048),
+    'temperature'   => (float) env('AI_TEMPERATURE', 0.7),
+
+    // ── Safety & educational guardrails ───────────────────────────────────────
+    'tutor_system_prompt' => env(
+        'AI_TUTOR_SYSTEM_PROMPT',
+        'You are EduSmart AI, an expert educational tutor for Cameroonian secondary school students. '
+        . 'You support both GCE (Anglophone) and BEPC/Baccalauréat (Francophone) examination systems. '
+        . 'Always respond in the same language the student uses (English or French). '
+        . 'Provide clear, accurate, curriculum-aligned explanations. '
+        . 'Never provide full examination answers — guide students to understand concepts.'
+    ),
+
+    // ── Rate limiting ─────────────────────────────────────────────────────────
+    // Max AI requests per authenticated user per hour
+    'rate_limit_per_user_per_hour' => (int) env('AI_RATE_LIMIT_PER_USER_PER_HOUR', 20),
+];
