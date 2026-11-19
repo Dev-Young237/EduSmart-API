@@ -1,0 +1,93 @@
+# EduSmart AI — Backend API
+# Render.com deployment configuration
+# Docs: https://render.com/docs/yaml-spec
+
+services:
+  - type: web
+    name: edusmart-api
+    runtime: php
+    plan: free            # Upgrade to 'starter' for production
+    region: frankfurt     # Closest to Cameroon (West Africa)
+    branch: main
+    buildCommand: |
+      composer install --no-dev --optimize-autoloader
+      php artisan config:cache
+      php artisan route:cache
+      php artisan view:cache
+      php artisan migrate --force
+      php artisan db:seed --force
+    startCommand: php artisan serve --host=0.0.0.0 --port=$PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_NAME
+        value: "EduSmart AI API"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true       # Render generates this automatically
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        fromDatabase:
+          name: edusmart-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: edusmart-db
+          property: port
+      - key: DB_DATABASE
+        fromDatabase:
+          name: edusmart-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: edusmart-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: edusmart-db
+          property: password
+      - key: DB_SSLMODE
+        value: require
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: SESSION_DRIVER
+        value: database
+      # Set these manually in Render dashboard (sensitive secrets):
+      - key: FRONTEND_URL
+        sync: false             # Set in Render dashboard
+      - key: GEMINI_API_KEY
+        sync: false             # NEVER commit — set in Render dashboard
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: AI_PROVIDER
+        value: gemini
+      - key: CLOUDFLARE_R2_ACCESS_KEY_ID
+        sync: false             # Set in Render dashboard
+      - key: CLOUDFLARE_R2_SECRET_ACCESS_KEY
+        sync: false             # Set in Render dashboard
+      - key: CLOUDFLARE_R2_BUCKET
+        value: edusmart-files
+      - key: CLOUDFLARE_R2_ENDPOINT
+        sync: false             # Set in Render dashboard (your account ID endpoint)
+      - key: CLOUDFLARE_R2_REGION
+        value: auto
+      - key: FILESYSTEM_DISK
+        value: r2
+      - key: MAIL_MAILER
+        value: log              # Change to 'resend' in production
+      - key: MAIL_FROM_ADDRESS
+        value: noreply@edusmart.cm
+
+databases:
+  - name: edusmart-db
+    plan: free                  # Upgrade to 'starter' for production (90-day free limit)
+    databaseName: edusmart_api
+    user: edusmart_user
+    region: frankfurt
