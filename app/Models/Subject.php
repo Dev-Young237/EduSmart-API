@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Subject extends Model
@@ -18,6 +17,18 @@ class Subject extends Model
         'is_active'         => 'boolean',
     ];
 
-    public function chapters(): HasMany    { return $this->hasMany(Chapter::class)->orderBy('sort_order'); }
-    public function pastPapers(): HasMany  { return $this->hasMany(PastPaper::class); }
+    public function chapters(): HasMany
+    {
+        return $this->hasMany(Chapter::class)->orderBy('sort_order');
+    }
+
+    public function pastPapers(): HasMany
+    {
+        return $this->hasMany(PastPaper::class);
+    }
+
+    public function aiConversations(): HasMany
+    {
+        return $this->hasMany(AIConversation::class);
+    }
 }

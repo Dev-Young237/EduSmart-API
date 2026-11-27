@@ -34,6 +34,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/forgot-password',[AuthController::class, 'forgotPassword']);
         Route::post('/reset-password', [AuthController::class, 'resetPassword']);
         Route::post('/verify-email',   [AuthController::class, 'verifyEmail']);
+        Route::get('/verify-email/{id}/{hash}', [AuthController::class, 'verifyEmail'])->name('verification.verify');
         Route::post('/resend-verification', [AuthController::class, 'resendVerification']);
     });
 

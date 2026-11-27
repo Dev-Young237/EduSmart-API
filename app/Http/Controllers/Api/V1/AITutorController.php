@@ -39,9 +39,11 @@ class AITutorController extends Controller
 
         // Build history from last 10 messages (context window management)
         $history = $conversation->messages()
-            ->orderBy('created_at')
-            ->takeLast(10)
+            ->latest('created_at')
+            ->limit(10)
             ->get()
+            ->reverse()
+            ->values()
             ->map(fn ($m) => ['role' => $m->role, 'content' => $m->content])
             ->toArray();
 
