@@ -40,12 +40,12 @@ class GeminiService implements AIProviderInterface
      *
      * @param  string  $userMessage     The student's question
      * @param  array   $history         Previous conversation turns [{role, content}]
-     * @param  array   $context         Extra context: subject, level, language, topic
+     * @param  array   $context         Extra context: subject, level, language, topic, mode, weak_topics
      * @return array   ['content' => string, 'tokens_used' => int, 'model' => string]
      */
     public function chat(string $userMessage, array $history = [], array $context = []): array
     {
-        $systemInstruction = $this->buildSystemInstruction($context);
+        $systemInstruction = $this->buildSystemInstruction($context, $userMessage);
         $contents          = $this->buildContents($history, $userMessage);
 
         $payload = [
@@ -97,9 +97,45 @@ class GeminiService implements AIProviderInterface
     }
 
     /**
-     * Build the per-request system instruction incorporating student context.
+     * Resolve tutoring mode ('step_by_step', 'guided', or 'auto') from explicit
+     * context override or the student's message intent (EN/FR).
      */
-    private function buildSystemInstruction(array $context): string
+    public function resolveTutorMode(string $userMessage, ?string $requestedMode = null): string
+    {
+        if (in_array($requestedMode, ['step_by_step', 'guided'], true)) {
+            return $requestedMode;
+        }
+
+        $text = mb_strtolower($userMessage, 'UTF-8');
+
+        $guidedPatterns = [
+            '/\b(hint|clue|guide me|help me start|let me try|quiz me|test me|practice questions?|without (the )?answer)\b/u',
+            '/\b(indice|piste|guide-moi|laisse-moi essayer|sans (la )?r[ée]ponse|entra[îi]nement)\b/u',
+        ];
+        foreach ($guidedPatterns as $pattern) {
+            if (preg_match($pattern, $text)) {
+                return 'guided';
+            }
+        }
+
+        $solvePatterns = [
+            '/\b(solve|step[- ]by[- ]step|full answer|complete solution|worked solution|give( me)? the answer|show( me)? the answer|calculate|factorise|factor|derive|prove|find [a-z])\b/u',
+            '/\b(r[ée]sous|r[ée]soudre|[ée]tape par [ée]tape|pas [àa] pas|solution compl[èe]te|donne[- ](moi )?(la )?(r[ée]ponse|solution)|corrig[ée]|calcule|factorise|d[ée]montre|trouve)\b/u',
+        ];
+        foreach ($solvePatterns as $pattern) {
+            if (preg_match($pattern, $text)) {
+                return 'step_by_step';
+            }
+        }
+
+        return 'auto';
+    }
+
+    /**
+     * Build the per-request system instruction incorporating student context
+     * and the dual-condition tutoring mode.
+     */
+    private function buildSystemInstruction(array $context, string $userMessage = ''): string
     {
         $base = $this->systemPrompt;
 
@@ -120,6 +156,16 @@ class GeminiService implements AIProviderInterface
             $weakList = implode(', ', array_slice($context['weak_topics'], 0, 5));
             $base .= "\n\nStudent's weak topics needing reinforcement: {$weakList}. When relevant, scaffold explanations carefully and offer targeted practice.";
         }
+
+        $mode = $this->resolveTutorMode($userMessage, $context['mode'] ?? null);
+
+        $modeInstructions = [
+            'step_by_step' => "\n\nTutoring Mode: FULL STEP-BY-STEP SOLUTION. The student wants the complete worked solution. Solve the entire question from start to finish in clear numbered steps, explain the reasoning or formula at each step so they understand, and clearly state the final answer. Format formulas cleanly in LaTeX ($...$ or $$...$$).",
+            'guided'       => "\n\nTutoring Mode: GUIDED / SOCRATIC HINTS. Do NOT reveal the final numerical or symbolic answer yet. Provide one helpful hint, key formula, or first step and ask a short guiding question so the student can work toward the answer.",
+            'auto'         => "\n\nTutoring Mode: ADAPTIVE. Explain concepts clearly with curriculum-aligned examples. If the student asks for hints or practice, guide without giving away the answer; if they ask to solve a question or see the solution, show the full numbered step-by-step worked solution.",
+        ];
+
+        $base .= $modeInstructions[$mode];
 
         return $base;
     }

@@ -101,3 +101,36 @@ test('student can retrieve their conversation list', function () {
     $response->assertOk()->assertJsonStructure(['data']);
     expect(count($response->json('data')))->toBeGreaterThan(0);
 });
+
+test('GeminiService resolves dual tutoring modes from intent or explicit override', function () {
+    $service = new GeminiService();
+
+    expect($service->resolveTutorMode('Solve x^2 - 5x + 6 = 0 step by step'))->toBe('step_by_step')
+        ->and($service->resolveTutorMode('Résoudre x^2 - 5x + 6 = 0 par factorisation'))->toBe('step_by_step')
+        ->and($service->resolveTutorMode('Give me a hint to solve x^2 - 5x + 6 = 0'))->toBe('guided')
+        ->and($service->resolveTutorMode('Donne-moi un indice sans la réponse'))->toBe('guided')
+        ->and($service->resolveTutorMode('Explain photosynthesis'))->toBe('auto')
+        ->and($service->resolveTutorMode('Explain photosynthesis', 'step_by_step'))->toBe('step_by_step')
+        ->and($service->resolveTutorMode('Solve x^2 - 5x + 6 = 0', 'guided'))->toBe('guided');
+});
+
+test('chat endpoint forwards explicit tutoring mode to AI provider', function () {
+    $this->mockAI->shouldReceive('chat')
+        ->once()
+        ->withArgs(fn ($msg, $hist, $ctx) => ($ctx['mode'] ?? null) === 'step_by_step')
+        ->andReturn([
+            'content'     => 'Step 1: Identify a=1, b=-5, c=6.',
+            'tokens_used' => 45,
+            'model'       => 'gemini-3.5-flash-lite',
+        ]);
+
+    $student = User::factory()->create(['email_verified_at' => now()]);
+    $student->assignRole('student');
+
+    $response = $this->actingAs($student)->postJson('/api/v1/ai/chat', [
+        'message' => 'Solve x^2 - 5x + 6 = 0',
+        'mode'    => 'step_by_step',
+    ]);
+
+    $response->assertOk();
+});

@@ -79,6 +79,7 @@ class AITutorController extends Controller
             'level'       => $user->level,
             'language'    => $data['language'] ?? app()->getLocale(),
             'topic'       => $data['topic'] ?? null,
+            'mode'        => $data['mode'] ?? 'auto',
             'weak_topics' => $weakTopics,
         ];
 

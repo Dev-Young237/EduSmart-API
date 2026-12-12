@@ -16,6 +16,7 @@ class ChatRequest extends FormRequest
             'subject'         => 'nullable|string|max:100',
             'topic'           => 'nullable|string|max:100',
             'language'        => 'nullable|in:en,fr',
+            'mode'            => 'nullable|in:auto,step_by_step,guided',
             'weak_topics'     => 'nullable|array|max:10',
             'weak_topics.*'   => 'string|max:120',
         ];
