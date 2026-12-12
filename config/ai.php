@@ -17,12 +17,12 @@ return [
 
     // Model ID — change this env variable to upgrade or switch models.
     // Current active models (Nov 2026):
-    //   gemini-2.5-flash       — fast, multilingual, recommended
+    //   gemini-3.5-flash-lite  — recommended current fast multilingual model
     //   gemini-2.5-pro         — most capable, higher cost
     //   gemini-3.5-flash       — newer generation
     //   gemini-3.8-flash       — latest available Flash model
-    // Deprecated (do not use): gemini-1.5-flash, gemini-2.0-flash
-    'gemini_model'      => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+    // Deprecated / unavailable to new users: gemini-1.5-flash, gemini-2.0-flash, gemini-2.5-flash
+    'gemini_model'      => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
     'gemini_base_url'   => env('GEMINI_API_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
 
     // ── Generation parameters ─────────────────────────────────────────────────

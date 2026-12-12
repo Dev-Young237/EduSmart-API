@@ -7,6 +7,8 @@ use App\Services\AI\AIProviderInterface;
 use App\Http\Requests\AI\ChatRequest;
 use App\Models\AIConversation;
 use App\Models\AIMessage;
+use App\Models\StudentTopicMastery;
+use App\Models\Subject;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,14 +30,25 @@ class AITutorController extends Controller
         $data    = $request->validated();
 
         // Load or create conversation
-        $conversation = AIConversation::firstOrCreate(
-            ['id' => $data['conversation_id'] ?? null, 'user_id' => $user->id],
-            [
-                'user_id' => $user->id,
-                'subject' => $data['subject'] ?? null,
-                'title'   => substr($data['message'], 0, 80),
-            ]
-        );
+        $subjectId = null;
+        if (!empty($data['subject'])) {
+            $subjectModel = Subject::where('name_en', $data['subject'])
+                ->orWhere('name_fr', $data['subject'])
+                ->first();
+            $subjectId = $subjectModel?->id;
+        }
+
+        if (!empty($data['conversation_id'])) {
+            $conversation = AIConversation::where('id', $data['conversation_id'])
+                ->where('user_id', $user->id)
+                ->firstOrFail();
+        } else {
+            $conversation = AIConversation::create([
+                'user_id'    => $user->id,
+                'subject_id' => $subjectId,
+                'title'      => substr($data['message'], 0, 80),
+            ]);
+        }
 
         // Build history from last 10 messages (context window management)
         $history = $conversation->messages()
@@ -47,12 +60,26 @@ class AITutorController extends Controller
             ->map(fn ($m) => ['role' => $m->role, 'content' => $m->content])
             ->toArray();
 
+        // Include student's weak topics for adaptive tutoring
+        $weakTopics = $data['weak_topics'] ?? StudentTopicMastery::where('user_id', $user->id)
+            ->where('mastery_score', '<', 50)
+            ->where('attempts', '>', 0)
+            ->with('topic')
+            ->orderBy('mastery_score')
+            ->limit(5)
+            ->get()
+            ->map(fn ($m) => ($data['language'] ?? 'en') === 'fr' ? ($m->topic?->name_fr ?? $m->topic?->name_en) : $m->topic?->name_en)
+            ->filter()
+            ->values()
+            ->toArray();
+
         // Context for system prompt personalisation
         $context = [
-            'subject'  => $data['subject'] ?? null,
-            'level'    => $user->level,
-            'language' => $data['language'] ?? app()->getLocale(),
-            'topic'    => $data['topic'] ?? null,
+            'subject'     => $data['subject'] ?? null,
+            'level'       => $user->level,
+            'language'    => $data['language'] ?? app()->getLocale(),
+            'topic'       => $data['topic'] ?? null,
+            'weak_topics' => $weakTopics,
         ];
 
         // Call AI provider (GeminiService by default)
@@ -65,7 +92,11 @@ class AITutorController extends Controller
         ]);
 
         $conversation->increment('total_tokens', $result['tokens_used']);
-        $conversation->touch();
+        if (!empty($result['model']) && !$conversation->ai_model) {
+            $conversation->update(['ai_model' => $result['model']]);
+        } else {
+            $conversation->touch();
+        }
 
         return response()->json([
             'data' => [

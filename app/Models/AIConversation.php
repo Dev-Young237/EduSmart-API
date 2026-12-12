@@ -15,14 +15,3 @@ class AIConversation extends Model
     public function subject(): BelongsTo  { return $this->belongsTo(Subject::class); }
     public function messages(): HasMany   { return $this->hasMany(AIMessage::class, 'ai_conversation_id')->orderBy('created_at'); }
 }
-
-class AIMessage extends Model
-{
-    protected $table = 'ai_messages';
-    protected $fillable = ['ai_conversation_id', 'role', 'content', 'tokens'];
-
-    public function conversation(): BelongsTo
-    {
-        return $this->belongsTo(AIConversation::class, 'ai_conversation_id');
-    }
-}

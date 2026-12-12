@@ -111,6 +111,31 @@ class AuthController extends Controller
      */
     public function verifyEmail(Request $request): JsonResponse
     {
+        // Local development fallback when MAIL_MAILER=log (no real SMTP configured)
+        if (app()->isLocal() && config('mail.default') === 'log' && $request->filled('email') && $request->filled('code')) {
+            $request->validate([
+                'email' => 'required|email',
+                'code'  => 'required|string|size:6',
+            ]);
+
+            $user = User::where('email', $request->email)->firstOrFail();
+
+            if (!$user->hasVerifiedEmail()) {
+                $user->markEmailAsVerified();
+            }
+
+            $token = $user->createToken('edusmart-api-token')->plainTextToken;
+
+            return response()->json([
+                'message' => 'Email verified successfully.',
+                'data'    => [
+                    'token'      => $token,
+                    'token_type' => 'Bearer',
+                    'user'       => $this->userResource($user),
+                ]
+            ]);
+        }
+
         $request->validate([
             'id'   => 'required|integer',
             'hash' => 'required|string',

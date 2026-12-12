@@ -6,6 +6,10 @@ use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\AITutorController;
 use App\Http\Controllers\Api\V1\PastPaperController;
 use App\Http\Controllers\Api\V1\SubjectController;
+use App\Http\Controllers\Api\V1\MasteryController;
+use App\Http\Controllers\Api\V1\ExamSessionController;
+use App\Http\Controllers\Api\V1\RevisionPlanController;
+use App\Http\Controllers\Api\V1\AnalyticsController;
 
 /*
 |--------------------------------------------------------------------------
@@ -82,6 +86,24 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
         // Subjects
         Route::get('/subjects',          [SubjectController::class, 'index']);
         Route::get('/subjects/{id}',     [SubjectController::class, 'show']);
+
+        // Phase 05: Knowledge Mastery Map
+        Route::get('/mastery',                [MasteryController::class, 'index']);
+        Route::get('/mastery/weak-topics',    [MasteryController::class, 'weakTopics']);
+        Route::post('/mastery/{topicId}',     [MasteryController::class, 'updateTopic']);
+
+        // Phase 05: Exam Simulator Sessions
+        Route::get('/exams/history',          [ExamSessionController::class, 'history']);
+        Route::post('/exams/submit',          [ExamSessionController::class, 'submit']);
+
+        // Phase 05: Revision Planner
+        Route::get('/revision-plan',              [RevisionPlanController::class, 'index']);
+        Route::post('/revision-plan',             [RevisionPlanController::class, 'store']);
+        Route::patch('/revision-plan/{id}/toggle',[RevisionPlanController::class, 'toggle']);
+        Route::delete('/revision-plan/{id}',      [RevisionPlanController::class, 'destroy']);
+
+        // Phase 05: Student Dashboard & Analytics
+        Route::get('/analytics/dashboard',    [AnalyticsController::class, 'studentDashboard']);
     });
 
     // ── Academic Admin routes ──────────────────────────────────────────────────
@@ -116,7 +138,7 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
         Route::delete('/admins/{id}',     [UserController::class, 'revokeAdmin']);
 
         // Platform stats
-        Route::get('/stats',  fn () => response()->json(['message' => 'Platform stats — Phase 04']));
+        Route::get('/stats',  [AnalyticsController::class, 'adminStats']);
 
         // AI usage monitoring
         Route::get('/ai/usage', [AITutorController::class, 'adminUsage']);

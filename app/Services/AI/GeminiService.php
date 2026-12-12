@@ -116,6 +116,10 @@ class GeminiService implements AIProviderInterface
         if (!empty($context['topic'])) {
             $base .= " Current topic: {$context['topic']}.";
         }
+        if (!empty($context['weak_topics']) && is_array($context['weak_topics'])) {
+            $weakList = implode(', ', array_slice($context['weak_topics'], 0, 5));
+            $base .= "\n\nStudent's weak topics needing reinforcement: {$weakList}. When relevant, scaffold explanations carefully and offer targeted practice.";
+        }
 
         return $base;
     }

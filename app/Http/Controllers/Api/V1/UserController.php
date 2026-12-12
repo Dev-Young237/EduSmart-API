@@ -53,10 +53,13 @@ class UserController extends Controller
     {
         $users = User::withTrashed()
             ->with('roles')
-            ->when($request->search, fn ($q, $s) =>
-                $q->where('name', 'ilike', "%{$s}%")
-                  ->orWhere('email', 'ilike', "%{$s}%")
-            )
+            ->when($request->search, function ($q, $s) {
+                $op = $q->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+                $q->where(function ($sub) use ($op, $s) {
+                    $sub->where('name', $op, "%{$s}%")
+                        ->orWhere('email', $op, "%{$s}%");
+                });
+            })
             ->when($request->role, fn ($q, $r) =>
                 $q->role($r)
             )
