@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -57,6 +58,7 @@ class AuthController extends Controller
         $data = $request->validated();
 
         if (!Auth::attempt(['email' => $data['email'], 'password' => $data['password']])) {
+            Log::warning('Auth login failed: invalid credentials', ['email' => $data['email']]);
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
@@ -64,17 +66,12 @@ class AuthController extends Controller
 
         $user = Auth::user();
 
-        // Block unverified emails
-        if (!$user->hasVerifiedEmail()) {
-            Auth::logout();
-            return response()->json([
-                'message' => 'Please verify your email address before logging in.',
-                'code'    => 'email_unverified',
-            ], 403);
-        }
-
         // Block suspended accounts
         if ($user->is_suspended) {
+            Log::warning('Auth login blocked: account suspended', [
+                'user_id' => $user->id,
+                'email'   => $user->email,
+            ]);
             Auth::logout();
             return response()->json([
                 'message' => 'Your account has been suspended. Please contact support.',

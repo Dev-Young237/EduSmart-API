@@ -71,7 +71,7 @@ test('verified user can login', function () {
     expect($response->json('data.user.role'))->toBe('student');
 });
 
-test('unverified user cannot login', function () {
+test('unverified user can login without email verification', function () {
     $user = User::factory()->create([
         'password'          => bcrypt('Password@2026!'),
         'email_verified_at' => null,  // Not verified
@@ -83,8 +83,8 @@ test('unverified user cannot login', function () {
         'password' => 'Password@2026!',
     ]);
 
-    $response->assertStatus(403)
-             ->assertJson(['code' => 'email_unverified']);
+    $response->assertOk()
+             ->assertJsonStructure(['data' => ['token', 'token_type', 'user']]);
 });
 
 test('suspended user cannot login', function () {
